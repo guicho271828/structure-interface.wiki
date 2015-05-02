@@ -43,12 +43,10 @@ Then, in a different package, implement several methods:
 
 (implement-interface (bag:bag-interface list t))
 
-(defun bag.list:emptyp (list)
-  ;; The package prefix is meant to emphasize that it is a different symbol than bag:emptyp.
-  ;; again, bag.list:emptyp is just a normal function.
-  (null list))
-
 (defun bag.list:insert (list node)
+  ;; The package prefix is meant to emphasize that
+  ;; it is a different symbol than bag:insert.
+  ;; again, bag.list:insert is just a normal function.
   (push node list)
   list)
 
@@ -63,9 +61,6 @@ Then, in a different package, implement several methods:
 
 (implement-interface (bag:bag-interface hash-table t))
 
-(defun bag.hash:emptyp (hash)
-  (zerop (hash-table-count hash)))
-
 (defun bag.hash:insert (hash node)
   (setf (gethash node hash) node)
   hash)
@@ -75,16 +70,11 @@ Then, in a different package, implement several methods:
 
 =implement-interface= is essentially adding a lots of =ftype= declamation,
 updates the list of methods, then 
-recompiles the "generic function" (e.g. =bag:emptyp=)
-with new methods (e.g. =bag.list:emptyp,bag.hash:emptyp=).
+recompiles the "generic function" (e.g. =bag:insert=)
+with new methods (e.g. =bag.list:insert,bag.hash:insert=).
 The "generic function" has an =inline= proclamation.
 
 * Inlining the Call
-
-# Finally, in the actual usecase, the generic version of =emptyp= is inlined,
-# then if a sufficient amount of type declaration is added, smart compilers
-# like SBCL can completely eliminate the unnecessary branch of the
-# dispatching tree and the runtime dispatch completely disappears.
 
 Finally, in the actual usecase, you may write something like
 
@@ -99,7 +89,7 @@ Finally, in the actual usecase, you may write something like
 
 Here, =BAG:INSERT= is declaimed to be inlined.
 Its inline expansion contains typep-based conditional dispatch.
-Currently, there are 2 methods for =BAG:INSERT=. Namely, =BAG.LIST:INSERT= and =BAG.HASH:INSERT=.
+Currently, there are 2 methods for =BAG:INSERT=: =BAG.LIST:INSERT= and =BAG.HASH:INSERT=.
 Thus it is equivalent to
 
 #+BEGIN_SRC lisp
