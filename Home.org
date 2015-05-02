@@ -26,7 +26,7 @@ First, define an interface with =define-interface=.
 #+END_SRC
 
 =emptyp=, =insert= etc. are the "generic function", so to speak.
-However they are just a normal inlineable functions. There are no CLOS-like elements.
+However they are just normal inlineable functions. There is no CLOS-like element.
 
 =:export t= exports those functions.
 
