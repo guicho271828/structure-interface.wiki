@@ -1,1 +1,123 @@
 Welcome to the structure-interface wiki!
+
+* Interface Definition
+
+First, define an interface with =define-interface=.
+
+#+BEGIN_SRC lisp
+
+(defpackage :bag
+  (:use :cl :structure-interface)
+  (:export :bag-interface))
+
+(in-package :bag)
+
+(define-interface bag-interface (bag content)
+  ((new       `(function () ,bag))
+   (emptyp    `(function (,bag) boolean))
+   (insert    `(function (,bag  ,content) ,bag))
+   (delete1   `(function (,bag  ,content) ,bag))
+   (get1      `(function (,bag) ,content))
+   (map-bag   `(function (,bag (function (,content) t)) (values))))
+  :export t
+  :documentation "Interface for bag")
+
+#+END_SRC
+
+=emptyp=, =insert= etc. are the "generic function", so to speak.
+However they are just a normal inlineable functions. There are no CLOS-like elements.
+
+=:export t= exports those functions.
+
+* Method Definition
+
+Then, in a different package, implement several methods:
+
+#+BEGIN_SRC lisp
+
+(defpackage :bag.list
+  ;; do not (:use :bag) !
+  (:use :cl :structure-interface))
+
+(in-package :bag.list)
+
+(implement-interface (bag:bag-interface list t))
+
+(defun bag.list:emptyp (list)
+  ;; The package prefix is meant to emphasize that it is a different symbol than bag:emptyp.
+  ;; again, bag.list:emptyp is just a normal function.
+  (null list))
+
+(defun bag.list:insert (list node)
+  (push node list)
+  list)
+
+(defun bag.list:new () nil)
+
+;; several other methods comes here
+
+(defpackage :bag.hash
+  (:use :cl :structure-interface))
+
+(in-package :bag.hash)
+
+(implement-interface (bag:bag-interface hash-table t))
+
+(defun bag.hash:emptyp (hash)
+  (zerop (hash-table-count hash)))
+
+(defun bag.hash:insert (hash node)
+  (setf (gethash node hash) node)
+  hash)
+
+(defun bag.hash:new () (make-hash-table))
+#+END_SRC
+
+=implement-interface= is essentially adding a lots of =ftype= declamation,
+updates the list of methods, then 
+recompiles the "generic function" (e.g. =bag:emptyp=)
+with new methods (e.g. =bag.list:emptyp,bag.hash:emptyp=).
+The "generic function" has an =inline= proclamation.
+
+* Inlining the Call
+
+# Finally, in the actual usecase, the generic version of =emptyp= is inlined,
+# then if a sufficient amount of type declaration is added, smart compilers
+# like SBCL can completely eliminate the unnecessary branch of the
+# dispatching tree and the runtime dispatch completely disappears.
+
+Finally, in the actual usecase, you may write something like
+
+#+BEGIN_SRC lisp
+
+(let ((bag (bag.hash:new)))
+  (bag:insert bag 0))
+
+;; --> compilation note:
+;; deleting unreachable code: bag.list:insert
+#+END_SRC
+
+Here, =BAG:INSERT= is declaimed to be inlined.
+Its inline expansion contains typep-based conditional dispatch.
+Currently, there are 2 methods for =BAG:INSERT=. Namely, =BAG.LIST:INSERT= and =BAG.HASH:INSERT=.
+Thus it is equivalent to
+
+#+BEGIN_SRC lisp
+
+(let ((bag (bag.hash:new)))
+  (cond
+    ((typep bag 'hash-table)
+     (bag.hash:insert bag 0))
+    ((typep bag 'list)
+     (bag.list:insert bag 0))))
+
+#+END_SRC
+
+At this point, smart CL implementations can eliminate the unreacheable
+branch based on the type information.
+
+In this case,
+1. the result type of =BAG.HASH:NEW= is =HASH-TABLE=.
+2. After inlining =BAG:INSERT=, the call to =BAG.LIST:INSERT= is unreacheable.
+3. Thus, =BAG:INSERT= is automatically reduced to =BAG.HASH:INSERT= in the compile time. 
+
