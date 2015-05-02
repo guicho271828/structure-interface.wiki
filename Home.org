@@ -1,4 +1,5 @@
 Welcome to the structure-interface wiki!
+This page provides a basic usage and description.
 
 * Interface Definition
 
