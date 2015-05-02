@@ -88,10 +88,10 @@ Finally, you may write something like
 ;; deleting unreachable code: bag.list:insert
 #+END_SRC
 
-Here, =BAG:INSERT= is declaimed to be inlined.
-Its inline expansion contains typep-based conditional dispatch.
-Currently, there are 2 methods for =BAG:INSERT=: =BAG.LIST:INSERT= and =BAG.HASH:INSERT=.
-Thus it is equivalent to
+Remember tht =BAG:INSERT= is declaimed to be inlined.
+The inline expansion contains typep-based conditional dispatch.
+Since there are 2 methods for =BAG:INSERT=: =BAG.LIST:INSERT= and =BAG.HASH:INSERT=,
+it is equivalent to 
 
 #+BEGIN_SRC lisp
 
