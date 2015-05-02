@@ -77,7 +77,7 @@ The "generic function" has an =inline= proclamation.
 
 * Inlining the Call
 
-Finally, in the actual usecase, you may write something like
+Finally, you may write something like
 
 #+BEGIN_SRC lisp
 
